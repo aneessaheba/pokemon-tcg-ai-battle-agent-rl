@@ -10,3 +10,8 @@ class CardType:
     POKEMON, ITEM, TOOL, SUPPORTER, STADIUM, BASIC_ENERGY, SPECIAL_ENERGY = range(7)
 
 
+class Energy:
+    COLORLESS = 0
+    RAINBOW = 10
+
+
