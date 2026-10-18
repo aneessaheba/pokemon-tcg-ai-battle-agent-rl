@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+# Competition materials: licensed for competition use only, never redistribute.
+data/
+cg/
+submissions/
+outputs/
+models/*.pt
+decks/
