@@ -48,3 +48,7 @@ class Game:
         self.obs = self._read()
         return self.obs
 
+    def close(self) -> None:
+        if self.ptr:
+            self.lib.BattleFinish(self.ptr)
+            self.ptr = None
