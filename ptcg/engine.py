@@ -22,3 +22,11 @@ class Game:
         self.steps = 0
         self.obs = self._read()
 
+    def _read(self) -> dict:
+        return json.loads(self.lib.GetBattleData(self.ptr).json.decode())
+
+    @property
+    def player(self) -> int:
+        """Index of the player who must choose now."""
+        return self.obs["current"]["yourIndex"]
+
