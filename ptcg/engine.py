@@ -6,3 +6,10 @@ to the library directly to avoid that overhead. One game is one best-of-1 battle
 import ctypes
 import json
 
+MAX_STEPS = 3000  # safety cap; a game that long is scored as a draw
+
+
+class Game:
+    def __init__(self, deck0: list[int], deck1: list[int]):
+        from cg.sim import lib
+
