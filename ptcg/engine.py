@@ -13,3 +13,12 @@ class Game:
     def __init__(self, deck0: list[int], deck1: list[int]):
         from cg.sim import lib
 
+        self.lib = lib
+        cards = list(deck0) + list(deck1)
+        start = lib.BattleStart((ctypes.c_int * len(cards))(*cards))
+        if not start.battlePtr:
+            raise ValueError(f"engine rejected the decks (player {start.errorPlayer}, type {start.errorType})")
+        self.ptr = start.battlePtr
+        self.steps = 0
+        self.obs = self._read()
+
