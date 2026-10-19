@@ -30,3 +30,13 @@ class Game:
         """Index of the player who must choose now."""
         return self.obs["current"]["yourIndex"]
 
+    @property
+    def done(self) -> bool:
+        return self.obs["current"]["result"] >= 0 or self.steps >= MAX_STEPS
+
+    @property
+    def winner(self) -> int:
+        """0 or 1 for the winning player, 2 for a draw."""
+        r = self.obs["current"]["result"]
+        return r if r in (0, 1) else 2
+
