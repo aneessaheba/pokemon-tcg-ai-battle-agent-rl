@@ -40,3 +40,11 @@ class Game:
         r = self.obs["current"]["result"]
         return r if r in (0, 1) else 2
 
+    def step(self, picks: list[int]) -> dict:
+        err = self.lib.Select(self.ptr, (ctypes.c_int * len(picks))(*picks), len(picks))
+        if err:
+            raise ValueError(f"engine rejected picks {picks} (error {err})")
+        self.steps += 1
+        self.obs = self._read()
+        return self.obs
+
