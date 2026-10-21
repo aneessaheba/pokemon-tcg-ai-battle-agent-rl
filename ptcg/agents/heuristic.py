@@ -19,3 +19,9 @@ PLAY_SCORE = {
 }
 ATTACK_BASE = 40
 
+# Contexts where a chosen card of mine is lost, and one of the opponent's is a gain.
+COSTLY = {Ctx.DISCARD, Ctx.TO_DECK, Ctx.TO_DECK_BOTTOM, Ctx.TO_PRIZE, Ctx.DEVOLVE, Ctx.DETACH_FROM}
+HARMFUL = {Ctx.DAMAGE, Ctx.DAMAGE_COUNTER, Ctx.DAMAGE_COUNTER_ANY}
+HEALING = {Ctx.HEAL, Ctx.REMOVE_DAMAGE_COUNTER}
+
+
