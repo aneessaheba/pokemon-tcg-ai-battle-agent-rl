@@ -71,3 +71,11 @@ class HeuristicAgent:
             self.last_error = repr(e)
             return list(range(max(sel["minCount"], min(1, sel["maxCount"]))))
 
+    @staticmethod
+    def _check(sel: dict, picks: list[int]) -> None:
+        n = len(sel["option"])
+        if not (sel["minCount"] <= len(picks) <= sel["maxCount"]):
+            raise ValueError("pick count out of range")
+        if len(set(picks)) != len(picks) or any(not (0 <= i < n) for i in picks):
+            raise ValueError("invalid pick indices")
+
