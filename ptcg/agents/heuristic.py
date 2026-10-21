@@ -117,3 +117,6 @@ class HeuristicAgent:
             self._goal_cache[card_id] = best
         return self._goal_cache[card_id]
 
+    def energy_need(self, mon: dict) -> int:
+        return missing_energy(self.goal_attack(mon["id"])[1], mon["energies"])
+
