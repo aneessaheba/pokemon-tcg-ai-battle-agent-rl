@@ -135,3 +135,7 @@ class HeuristicAgent:
                 best = max(best, a["damage"])
         return best
 
+    def prize_value(self, card_id: int) -> int:
+        c = self.cards[card_id]
+        return 3 if c["megaEx"] else 2 if c["ex"] else 1
+
