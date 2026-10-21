@@ -25,3 +25,19 @@ HARMFUL = {Ctx.DAMAGE, Ctx.DAMAGE_COUNTER, Ctx.DAMAGE_COUNTER_ANY}
 HEALING = {Ctx.HEAL, Ctx.REMOVE_DAMAGE_COUNTER}
 
 
+def missing_energy(cost: list[int], have: list[int]) -> int:
+    """How many more energy are needed to pay `cost` given attached `have`."""
+    have = list(have)
+    miss = colorless = 0
+    for c in cost:
+        if c == Energy.COLORLESS:
+            colorless += 1
+        elif c in have:
+            have.remove(c)
+        elif Energy.RAINBOW in have:
+            have.remove(Energy.RAINBOW)
+        else:
+            miss += 1
+    return miss + max(0, colorless - len(have))
+
+
