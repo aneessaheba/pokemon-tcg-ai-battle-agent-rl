@@ -143,3 +143,21 @@ class HeuristicAgent:
     def field(player: dict) -> list[dict]:
         return [m for m in player["active"] + player["bench"] if m]
 
+    def resolve(self, opt: dict, sel: dict, st: dict, me: int):
+        """Return (card_or_pokemon_dict, owner_index) for an option that points at a card."""
+        owner = opt.get("playerIndex", me)
+        area, idx = opt.get("area"), opt.get("index")
+        p = st["players"][owner]
+        try:
+            if area == Area.DECK:
+                return (sel["deck"][idx] if sel.get("deck") else None), owner
+            if area == Area.LOOKING:
+                return st["looking"][idx], owner
+            if area == Area.STADIUM:
+                return st["stadium"][idx], owner
+            key = {Area.HAND: "hand", Area.DISCARD: "discard", Area.ACTIVE: "active",
+                   Area.BENCH: "bench", Area.PRIZE: "prize"}.get(area)
+            return (p[key][idx] if key and p.get(key) else None), owner
+        except (IndexError, TypeError):
+            return None, owner
+
