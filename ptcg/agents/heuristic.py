@@ -126,3 +126,12 @@ class HeuristicAgent:
         etype = self.cards[energy_card_id]["energyType"]
         return missing_energy(cost, mon["energies"] + [etype]) < missing_energy(cost, mon["energies"])
 
+    def ready_damage(self, mon: dict) -> int:
+        """Best damage this Pokémon can deal right now, or -1 if it cannot attack."""
+        best = -1
+        for aid in self.cards[mon["id"]]["attacks"]:
+            a = self.attacks[aid]
+            if missing_energy(a["energies"], mon["energies"]) == 0:
+                best = max(best, a["damage"])
+        return best
+
