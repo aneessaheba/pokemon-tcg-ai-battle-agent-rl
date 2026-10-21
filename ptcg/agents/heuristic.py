@@ -41,3 +41,19 @@ def missing_energy(cost: list[int], have: list[int]) -> int:
     return miss + max(0, colorless - len(have))
 
 
+class HeuristicAgent:
+    def __init__(self, deck: list[int], go_first: bool = True):
+        self.deck = list(deck)
+        self.go_first = go_first
+        self.cards = card_db()
+        self.attacks = attack_db()
+        self.fallbacks = 0  # times the scoring code failed and a safe default was used
+        self.last_error: str | None = None
+        # name -> deck cards that evolve from it
+        self.evolutions: dict[str, list[int]] = {}
+        for cid in set(self.deck):
+            src = self.cards[cid].get("evolvesFrom")
+            if src:
+                self.evolutions.setdefault(src, []).append(cid)
+        self._goal_cache: dict[int, tuple[int, list[int]]] = {}
+
