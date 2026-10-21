@@ -200,3 +200,29 @@ class HeuristicAgent:
                 score += 100 * self.prize_value(theirs[0]["id"])
         return score
 
+    # ---------------------------------------------------------- main phase
+    def score_main(self, o: dict, opts: list[dict], st: dict, me: int) -> float:
+        t = o["type"]
+        p = st["players"][me]
+        looping = st["turnActionCount"] > MAX_ACTIONS_PER_TURN
+        if t == Opt.END:
+            return 0
+        if t == Opt.ATTACK:
+            return self.attack_score(o["attackId"], st, me)
+        if looping:
+            return -1
+        if t == Opt.EVOLVE:
+            return 90
+        if t == Opt.ABILITY:
+            return 80
+        if t == Opt.PLAY:
+            card = p["hand"][o["index"]]
+            return PLAY_SCORE.get(self.cards[card["id"]]["cardType"], 50)
+        if t == Opt.ATTACH:
+            return self.score_attach(o, st, me)
+        if t == Opt.RETREAT:
+            can_attack = any(x["type"] == Opt.ATTACK for x in opts)
+            bench_ready = any(self.ready_damage(m) > 0 for m in p["bench"])
+            return 50 if (not can_attack and bench_ready) else -1
+        return -5  # Opt.DISCARD of a card in play, or anything unknown
+
