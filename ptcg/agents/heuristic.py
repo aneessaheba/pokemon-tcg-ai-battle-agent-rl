@@ -245,3 +245,18 @@ class HeuristicAgent:
             return 78 + (1 if is_active else 0) + 0.5 / before
         return 20
 
+    # -------------------------------------------------------- other phases
+    def score_option(self, o: dict, sel: dict, st: dict, me: int) -> float:
+        t, ctx = o["type"], sel["context"]
+        if t == Opt.NUMBER:
+            return 1 + o["number"]
+        if t in (Opt.YES, Opt.NO):
+            want_yes = self.go_first if ctx == Ctx.IS_FIRST else True
+            return 1 if (t == Opt.YES) == want_yes else 0
+        if t == Opt.ATTACK:
+            return self.attack_score(o["attackId"], st, me) if ctx != 36 else 1 + self.attacks[o["attackId"]]["damage"]
+        if t in (Opt.ENERGY, Opt.ENERGY_CARD, Opt.TOOL_CARD):
+            return 1 if o.get("playerIndex", me) != me else -1
+        if t != Opt.CARD:
+            return 1
+
