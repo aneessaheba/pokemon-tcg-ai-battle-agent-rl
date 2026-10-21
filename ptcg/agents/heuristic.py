@@ -57,3 +57,17 @@ class HeuristicAgent:
                 self.evolutions.setdefault(src, []).append(cid)
         self._goal_cache: dict[int, tuple[int, list[int]]] = {}
 
+    # ---------------------------------------------------------------- entry
+    def __call__(self, obs: dict, config=None) -> list[int]:
+        sel = obs["select"]
+        if sel is None:
+            return list(self.deck)
+        try:
+            picks = self.choose(obs)
+            self._check(sel, picks)
+            return picks
+        except Exception as e:  # never crash a match
+            self.fallbacks += 1
+            self.last_error = repr(e)
+            return list(range(max(sel["minCount"], min(1, sel["maxCount"]))))
+
