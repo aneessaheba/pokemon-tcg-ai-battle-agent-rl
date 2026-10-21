@@ -161,3 +161,24 @@ class HeuristicAgent:
         except (IndexError, TypeError):
             return None, owner
 
+    def hand_value(self, card_id: int, st: dict, me: int) -> float:
+        """How much I want this card in hand right now (higher = keep / fetch)."""
+        c = self.cards[card_id]
+        p = st["players"][me]
+        hand_ids = [h["id"] for h in (p.get("hand") or [])]
+        hand_types = {self.cards[i]["cardType"] for i in hand_ids}
+        t = c["cardType"]
+        if t == CardType.POKEMON:
+            if c["evolvesFrom"]:
+                on_field = any(self.cards[m["id"]]["name"] == c["evolvesFrom"] for m in self.field(p))
+                v = 100 if on_field and card_id not in hand_ids else 55
+                return v + 10 * self.prize_value(card_id)
+            v = 60 if len(p["bench"]) < 3 else 30
+            return v + (10 if c["name"] in self.evolutions else 0)
+        if t == CardType.SUPPORTER:
+            return 50 if CardType.SUPPORTER not in hand_types else 25
+        if t in (CardType.BASIC_ENERGY, CardType.SPECIAL_ENERGY):
+            has = CardType.BASIC_ENERGY in hand_types or CardType.SPECIAL_ENERGY in hand_types
+            return 15 if has else 45
+        return {CardType.ITEM: 35, CardType.TOOL: 30, CardType.STADIUM: 28}.get(t, 20)
+
