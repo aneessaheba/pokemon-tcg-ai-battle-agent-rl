@@ -96,3 +96,24 @@ class HeuristicAgent:
                 picks.append(i)
         return picks
 
+    # ------------------------------------------------------------- helpers
+    def goal_attack(self, card_id: int) -> tuple[int, list[int]]:
+        """(damage, cost) of the strongest attack this Pokémon or its evolutions in my deck has."""
+        if card_id not in self._goal_cache:
+            best = (0, [])
+            stack, seen = [card_id], set()
+            while stack:
+                cid = stack.pop()
+                if cid in seen:
+                    continue
+                seen.add(cid)
+                card = self.cards[cid]
+                for aid in card["attacks"]:
+                    a = self.attacks[aid]
+                    cand = (a["damage"], a["energies"])
+                    if (cand[0], len(cand[1])) > (best[0], len(best[1])):
+                        best = cand
+                stack.extend(self.evolutions.get(card["name"], []))
+            self._goal_cache[card_id] = best
+        return self._goal_cache[card_id]
+
