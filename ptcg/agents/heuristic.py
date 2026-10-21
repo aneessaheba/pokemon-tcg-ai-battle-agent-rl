@@ -79,3 +79,20 @@ class HeuristicAgent:
         if len(set(picks)) != len(picks) or any(not (0 <= i < n) for i in picks):
             raise ValueError("invalid pick indices")
 
+    def choose(self, obs: dict) -> list[int]:
+        sel, st = obs["select"], obs["current"]
+        me = st["yourIndex"]
+        opts = sel["option"]
+        if sel["context"] == Ctx.MAIN:
+            scores = [self.score_main(o, opts, st, me) for o in opts]
+            return [max(range(len(opts)), key=scores.__getitem__)]
+        scores = [self.score_option(o, sel, st, me) for o in opts]
+        order = sorted(range(len(opts)), key=lambda i: -scores[i])
+        picks = [i for i in order if scores[i] > 0][: sel["maxCount"]]
+        for i in order:  # forced picks: take the least bad
+            if len(picks) >= sel["minCount"]:
+                break
+            if i not in picks:
+                picks.append(i)
+        return picks
+
