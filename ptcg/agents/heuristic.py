@@ -182,3 +182,21 @@ class HeuristicAgent:
             return 15 if has else 45
         return {CardType.ITEM: 35, CardType.TOOL: 30, CardType.STADIUM: 28}.get(t, 20)
 
+    def attack_score(self, attack_id: int, st: dict, me: int) -> float:
+        a = self.attacks[attack_id]
+        dmg = a["damage"]
+        mine = st["players"][me]["active"]
+        theirs = st["players"][1 - me]["active"]
+        score = ATTACK_BASE + min(dmg, 999) / 100
+        if dmg > 0 and mine and mine[0] and theirs and theirs[0]:
+            my_type = self.cards[mine[0]["id"]]["energyType"]
+            target = self.cards[theirs[0]["id"]]
+            if target["weakness"] == my_type:
+                dmg *= 2
+            elif target["resistance"] == my_type:
+                dmg = max(0, dmg - 30)
+            score = ATTACK_BASE + min(dmg, 999) / 100
+            if dmg >= theirs[0]["hp"]:
+                score += 100 * self.prize_value(theirs[0]["id"])
+        return score
+
