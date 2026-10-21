@@ -8,3 +8,5 @@ to a particular deck: it reads costs, HP and card types from the card database.
 from ..cards import attack_db, card_db
 from ..consts import Area, CardType, Ctx, Energy, Opt
 
+MAX_ACTIONS_PER_TURN = 60  # guard against repeatable abilities looping forever
+
