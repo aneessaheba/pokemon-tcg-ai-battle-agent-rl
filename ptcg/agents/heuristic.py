@@ -10,3 +10,12 @@ from ..consts import Area, CardType, Ctx, Energy, Opt
 
 MAX_ACTIONS_PER_TURN = 60  # guard against repeatable abilities looping forever
 
+PLAY_SCORE = {
+    CardType.POKEMON: 85,
+    CardType.ITEM: 75,
+    CardType.TOOL: 72,
+    CardType.STADIUM: 60,
+    CardType.SUPPORTER: 55,
+}
+ATTACK_BASE = 40
+
