@@ -226,3 +226,22 @@ class HeuristicAgent:
             return 50 if (not can_attack and bench_ready) else -1
         return -5  # Opt.DISCARD of a card in play, or anything unknown
 
+    def score_attach(self, o: dict, st: dict, me: int) -> float:
+        p = st["players"][me]
+        card = p["hand"][o["index"]] if o.get("area") == Area.HAND else None
+        target_list = p["active"] if o["inPlayArea"] == Area.ACTIVE else p["bench"]
+        mon = target_list[o["inPlayIndex"]]
+        is_active = o["inPlayArea"] == Area.ACTIVE
+        if card is None or mon is None:
+            return 20
+        c = self.cards[card["id"]]
+        if c["cardType"] not in (CardType.BASIC_ENERGY, CardType.SPECIAL_ENERGY):
+            return 72 + (1 if is_active else 0)  # tool: prefer the active Pokémon
+        cost = self.goal_attack(mon["id"])[1]
+        before = missing_energy(cost, mon["energies"])
+        after = missing_energy(cost, mon["energies"] + [c["energyType"]])
+        if after < before:
+            # prefer the active, then whoever is closest to attacking
+            return 78 + (1 if is_active else 0) + 0.5 / before
+        return 20
+
