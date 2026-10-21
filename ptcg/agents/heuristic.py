@@ -139,3 +139,7 @@ class HeuristicAgent:
         c = self.cards[card_id]
         return 3 if c["megaEx"] else 2 if c["ex"] else 1
 
+    @staticmethod
+    def field(player: dict) -> list[dict]:
+        return [m for m in player["active"] + player["bench"] if m]
+
