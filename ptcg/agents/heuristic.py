@@ -120,3 +120,9 @@ class HeuristicAgent:
     def energy_need(self, mon: dict) -> int:
         return missing_energy(self.goal_attack(mon["id"])[1], mon["energies"])
 
+    def score_attach_gain(self, mon: dict, energy_card_id: int) -> bool:
+        """Does attaching this energy card bring the Pokémon closer to its goal attack?"""
+        cost = self.goal_attack(mon["id"])[1]
+        etype = self.cards[energy_card_id]["energyType"]
+        return missing_energy(cost, mon["energies"] + [etype]) < missing_energy(cost, mon["energies"])
+
