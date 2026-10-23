@@ -267,3 +267,29 @@ class HeuristicAgent:
         cid = card["id"]
         is_mon_in_play = "hp" in card
 
+        if ctx == Ctx.SETUP_ACTIVE:
+            return 1 + self.cards[cid]["hp"]
+        if ctx in (Ctx.SWITCH, Ctx.TO_ACTIVE) and is_mon_in_play:
+            if mine:
+                dmg = self.ready_damage(card)
+                return 100 + dmg if dmg >= 0 else 50 - 10 * self.energy_need(card) + card["hp"] / 100
+            return self.gust_score(card, st, me)
+        if ctx in HARMFUL and is_mon_in_play:
+            if mine:
+                return -1 - self.prize_value(cid)
+            return 10 * self.prize_value(cid) + 1000 / (10 + card["hp"])
+        if ctx in HEALING and is_mon_in_play:
+            lost = card["maxHp"] - card["hp"]
+            return lost if mine else -lost - 1
+        if ctx in COSTLY:
+            v = (20 + card["hp"] / 10) if is_mon_in_play else self.hand_value(cid, st, me)
+            return -v if mine else v
+        if ctx in (Ctx.ATTACH_FROM, Ctx.EFFECT_TARGET, Ctx.EVOLVES_FROM) and is_mon_in_play:
+            if not mine:
+                return 1
+            return 1 + 10 * self.energy_need(card) + self.goal_attack(cid)[0] / 100
+        if is_mon_in_play:
+            return 1 + card["hp"] / 1000
+        # cards moving somewhere good for me: hand, bench, field, attach, look
+        return self.hand_value(cid, st, me) if mine else -1
+
