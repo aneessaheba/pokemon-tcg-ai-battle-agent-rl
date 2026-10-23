@@ -293,3 +293,11 @@ class HeuristicAgent:
         # cards moving somewhere good for me: hand, bench, field, attach, look
         return self.hand_value(cid, st, me) if mine else -1
 
+    def gust_score(self, target: dict, st: dict, me: int) -> float:
+        """Which opposing Pokémon to drag active: a knock-out worth the most prizes, else the weakest."""
+        mine = st["players"][me]["active"]
+        dmg = self.ready_damage(mine[0]) if mine and mine[0] else -1
+        prizes = self.prize_value(target["id"])
+        if dmg >= target["hp"]:
+            return 1000 * prizes
+        return 10 * prizes + 1000 / (10 + target["hp"])
