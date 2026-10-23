@@ -260,3 +260,10 @@ class HeuristicAgent:
         if t != Opt.CARD:
             return 1
 
+        card, owner = self.resolve(o, sel, st, me)
+        mine = owner == me
+        if card is None:  # face-down or unknown: mildly positive if it is a gain for me
+            return 0.5 if mine and ctx not in COSTLY else -0.5 if mine else 0.5
+        cid = card["id"]
+        is_mon_in_play = "hp" in card
+
