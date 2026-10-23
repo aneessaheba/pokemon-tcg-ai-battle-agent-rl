@@ -10,3 +10,9 @@ from dataclasses import dataclass, field
 from multiprocessing import get_context
 
 
+@dataclass
+class AgentSpec:
+    name: str
+    deck_path: str
+    kwargs: dict = field(default_factory=dict)
+
