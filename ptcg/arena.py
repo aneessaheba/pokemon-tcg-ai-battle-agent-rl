@@ -16,3 +16,10 @@ class AgentSpec:
     deck_path: str
     kwargs: dict = field(default_factory=dict)
 
+    def build(self):
+        from .agents import make_agent
+        from .cards import load_deck
+
+        return make_agent(self.name, load_deck(self.deck_path), **self.kwargs)
+
+
