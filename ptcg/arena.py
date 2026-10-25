@@ -43,3 +43,6 @@ class Result:
         """A's match score: win = 1, draw = 0.5."""
         return (self.wins + 0.5 * self.draws) / self.n if self.n else float("nan")
 
+    def interval(self, z: float = 1.96) -> tuple[float, float]:
+        return wilson(self.wins + 0.5 * self.draws, self.n, z)
+
