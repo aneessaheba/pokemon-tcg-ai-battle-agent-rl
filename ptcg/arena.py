@@ -49,3 +49,10 @@ class Result:
     def __add__(self, other: "Result") -> "Result":
         return Result(*(getattr(self, f) + getattr(other, f) for f in self.__dataclass_fields__))
 
+    def summary(self) -> str:
+        lo, hi = self.interval()
+        return (f"A {self.wins}W {self.losses}L {self.draws}D of {self.n} | score {self.score:.3f} "
+                f"[95% CI {lo:.3f}, {hi:.3f}] | errors A/B {self.errors_a}/{self.errors_b} "
+                f"| fallbacks A/B {self.fallbacks_a}/{self.fallbacks_b} | {self.seconds:.0f}s")
+
+
