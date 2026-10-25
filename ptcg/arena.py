@@ -99,3 +99,18 @@ def _worker(args) -> Result:
     return play_matches(*args)
 
 
+def run(a: AgentSpec, b: AgentSpec, n: int, bo: int = 3, procs: int = 1) -> Result:
+    """Play `n` matches of A vs B, split over `procs` processes."""
+    t0 = time.time()
+    if procs <= 1:
+        total = play_matches(a, b, n, bo)
+    else:
+        chunks = [n // procs + (i < n % procs) for i in range(procs)]
+        # alternate which seat each chunk starts in so odd chunk sizes stay balanced
+        jobs = [(a, b, c, bo, i % 2 == 1) for i, c in enumerate(chunks) if c]
+        with get_context("spawn").Pool(len(jobs)) as pool:
+            total = Result()
+            for r in pool.imap_unordered(_worker, jobs):
+                total = total + r
+    total.seconds = time.time() - t0
+    return total
