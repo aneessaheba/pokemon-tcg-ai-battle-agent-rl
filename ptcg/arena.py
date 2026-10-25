@@ -46,3 +46,6 @@ class Result:
     def interval(self, z: float = 1.96) -> tuple[float, float]:
         return wilson(self.wins + 0.5 * self.draws, self.n, z)
 
+    def __add__(self, other: "Result") -> "Result":
+        return Result(*(getattr(self, f) + getattr(other, f) for f in self.__dataclass_fields__))
+
