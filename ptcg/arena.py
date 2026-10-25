@@ -67,3 +67,7 @@ def wilson(successes: float, n: int, z: float = 1.96) -> tuple[float, float]:
     return (max(0.0, centre - half), min(1.0, centre + half))
 
 
+def play_matches(a: AgentSpec, b: AgentSpec, n: int, bo: int = 3, first_swapped: bool = False) -> Result:
+    """Play `n` matches in this process."""
+    from kaggle_environments import make
+
