@@ -71,3 +71,27 @@ def play_matches(a: AgentSpec, b: AgentSpec, n: int, bo: int = 3, first_swapped:
     """Play `n` matches in this process."""
     from kaggle_environments import make
 
+    res = Result()
+    t0 = time.time()
+    agent_a, agent_b = a.build(), b.build()
+    for i in range(n):
+        swapped = (i % 2 == 1) != first_swapped
+        env = make("cabt", configuration={"bo": bo})
+        env.run([agent_b, agent_a] if swapped else [agent_a, agent_b])
+        last = env.steps[-1]
+        sa, sb = (last[1], last[0]) if swapped else (last[0], last[1])
+        ra, rb = sa.reward or 0, sb.reward or 0
+        if ra > rb:
+            res.wins += 1
+        elif ra < rb:
+            res.losses += 1
+        else:
+            res.draws += 1
+        res.errors_a += sa.status != "DONE"
+        res.errors_b += sb.status != "DONE"
+    res.fallbacks_a = getattr(agent_a, "fallbacks", 0)
+    res.fallbacks_b = getattr(agent_b, "fallbacks", 0)
+    res.seconds = time.time() - t0
+    return res
+
+
