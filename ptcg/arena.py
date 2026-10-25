@@ -34,3 +34,7 @@ class Result:
     fallbacks_b: int = 0
     seconds: float = 0.0
 
+    @property
+    def n(self) -> int:
+        return self.wins + self.losses + self.draws
+
