@@ -95,3 +95,7 @@ def play_matches(a: AgentSpec, b: AgentSpec, n: int, bo: int = 3, first_swapped:
     return res
 
 
+def _worker(args) -> Result:
+    return play_matches(*args)
+
+
