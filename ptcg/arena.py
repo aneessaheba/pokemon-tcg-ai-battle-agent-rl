@@ -38,3 +38,8 @@ class Result:
     def n(self) -> int:
         return self.wins + self.losses + self.draws
 
+    @property
+    def score(self) -> float:
+        """A's match score: win = 1, draw = 0.5."""
+        return (self.wins + 0.5 * self.draws) / self.n if self.n else float("nan")
+
