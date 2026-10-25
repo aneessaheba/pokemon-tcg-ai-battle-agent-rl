@@ -25,3 +25,11 @@ def main() -> None:
     ap.add_argument("--procs", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     args = ap.parse_args()
 
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    kw_a = {"weights": os.path.join(root, args.weights_a)} if args.weights_a else {}
+    kw_b = {"weights": os.path.join(root, args.weights_b)} if args.weights_b else {}
+    res = run(AgentSpec(args.a, args.deck_a, kw_a), AgentSpec(args.b, args.deck_b, kw_b), args.n, args.bo, args.procs)
+    print(f"A={args.a} ({args.deck_a})  vs  B={args.b} ({args.deck_b}), best of {args.bo}")
+    print(res.summary())
+
+
