@@ -23,3 +23,14 @@ class AgentSpec:
         return make_agent(self.name, load_deck(self.deck_path), **self.kwargs)
 
 
+@dataclass
+class Result:
+    wins: int = 0
+    losses: int = 0
+    draws: int = 0
+    errors_a: int = 0  # matches A lost by crashing, timing out or playing illegally
+    errors_b: int = 0
+    fallbacks_a: int = 0  # times A's own code failed and it used its safe default
+    fallbacks_b: int = 0
+    seconds: float = 0.0
+
