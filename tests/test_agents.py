@@ -37,3 +37,8 @@ def test_deck_selection_returns_the_deck():
         assert make_agent(name, deck)({"select": None}) == deck
 
 
+def test_heuristic_plays_legally_and_beats_random():
+    res = play_matches(AgentSpec("heuristic", DECK), AgentSpec("random", DECK), n=30, bo=1)
+    assert res.errors_a == 0 and res.errors_b == 0
+    assert res.fallbacks_a == 0
+    assert res.wins >= 24
