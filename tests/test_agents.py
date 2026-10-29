@@ -14,3 +14,15 @@ from ptcg.cards import load_deck  # noqa: E402
 DECK = os.path.join(ROOT, "decks", "sample.csv")
 
 
+@pytest.mark.parametrize("cost,have,expected", [
+    ([3, 3, 0], [3, 3, 3], 0),
+    ([3, 3, 0], [3], 2),
+    ([3, 3], [1, 1], 2),      # wrong type does not pay a typed cost
+    ([0, 0], [1], 1),         # any type pays colorless
+    ([3], [10], 0),           # rainbow pays anything
+    ([], [], 0),
+])
+def test_missing_energy(cost, have, expected):
+    assert missing_energy(cost, have) == expected
+
+
