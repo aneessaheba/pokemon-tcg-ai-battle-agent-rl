@@ -31,3 +31,9 @@ def test_wilson_interval_contains_estimate():
     assert lo < 0.6 < hi and 0.49 < lo and hi < 0.70
 
 
+def test_deck_selection_returns_the_deck():
+    deck = load_deck(DECK)
+    for name in ("random", "heuristic"):
+        assert make_agent(name, deck)({"select": None}) == deck
+
+
