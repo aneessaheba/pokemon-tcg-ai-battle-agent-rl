@@ -26,3 +26,8 @@ def test_missing_energy(cost, have, expected):
     assert missing_energy(cost, have) == expected
 
 
+def test_wilson_interval_contains_estimate():
+    lo, hi = wilson(60, 100)
+    assert lo < 0.6 < hi and 0.49 < lo and hi < 0.70
+
+
