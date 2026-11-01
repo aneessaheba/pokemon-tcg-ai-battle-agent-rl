@@ -142,3 +142,15 @@ def encode(h, obs: dict, picked: list[int]) -> dict:
     }
 
 
+def collate(samples: list[dict]) -> dict:
+    """Stack samples into padded arrays (options padded to the longest in the batch)."""
+    b = len(samples)
+    kmax = max(s["opt_f"].shape[0] for s in samples)
+    out = {key: np.stack([s[key] for s in samples]) for key in ("g", "ctx", "slot_ids", "slot_f", "hand")}
+    out["opt_f"] = np.zeros((b, kmax, OPT_F), np.float32)
+    out["opt_ids"] = np.zeros((b, kmax, 2), np.int64)
+    out["mask"] = np.zeros((b, kmax), bool)
+    for i, s in enumerate(samples):
+        n = s["opt_f"].shape[0]
+        out["opt_f"][i, :n], out["opt_ids"][i, :n], out["mask"][i, :n] = s["opt_f"], s["opt_ids"], s["mask"]
+    return out
