@@ -2,3 +2,12 @@
 
 Agents for The Pokémon Company's [PTCG AI Battle Challenge](https://www.kaggle.com/competitions/the-pokemon-company-ptcg-ai-battle-challenge-playground) on Kaggle: a two-player, hidden-information card game where an agent is given the game state and a list of legal options each decision and returns the options it picks.
 
+The project builds up in stages, measuring each one against the last:
+
+| Stage | Agent | Status |
+|---|---|---|
+| 1 | Rule-based baseline (`heuristic`) | Done |
+| 2 | Local arena with confidence intervals | Done |
+| 3 | PPO self-play agent with action masking | Planned |
+| 4 | Comparison write-up and ladder results | Planned |
+
