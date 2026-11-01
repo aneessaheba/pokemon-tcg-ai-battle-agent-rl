@@ -20,3 +20,13 @@ Local arena, best-of-3 matches, seats swapped every other match, both sides on t
 | heuristic | random | 300 | 0.997 | 0.981 – 0.999 |
 | heuristic | heuristic | 300 | 0.457 | 0.401 – 0.513 |
 
+The mirror match is the harness check: its interval contains 0.5, as it should.
+
+## Setup
+
+Requires Python 3.11+ and a Kaggle account that has joined the competition.
+
+```bash
+uv venv .venv --python 3.11
+uv pip install --python .venv/bin/python kaggle-environments kaggle six pytest
+
