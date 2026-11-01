@@ -40,3 +40,5 @@ class PolicyNet(nn.Module):
         return logits, self.value(s).squeeze(-1)
 
 
+def to_tensors(batch: dict, device: str = "cpu") -> dict:
+    return {k: torch.as_tensor(v, device=device) for k, v in batch.items()}
