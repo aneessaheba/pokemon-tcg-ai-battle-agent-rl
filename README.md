@@ -11,3 +11,12 @@ The project builds up in stages, measuring each one against the last:
 | 3 | PPO self-play agent with action masking | Planned |
 | 4 | Comparison write-up and ladder results | Planned |
 
+## Results so far
+
+Local arena, best-of-3 matches, seats swapped every other match, both sides on the sample Mega Abomasnow ex deck.
+
+| A | B | Matches | A's score | 95% interval |
+|---|---|---|---|---|
+| heuristic | random | 300 | 0.997 | 0.981 – 0.999 |
+| heuristic | heuristic | 300 | 0.457 | 0.401 – 0.513 |
+
