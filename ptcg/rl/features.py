@@ -59,3 +59,18 @@ def encode(h, obs: dict, picked: list[int]) -> dict:
     opts = sel["option"]
     k = len(opts)
 
+    first = st["firstPlayer"]
+    g = [
+        st["turn"] / 30, float(first == me), float(first >= 0),
+        float(st["supporterPlayed"]), float(st["stadiumPlayed"]),
+        float(st["energyAttached"]), float(st["retreated"]), st["turnActionCount"] / 20,
+        len(my["prize"]) / 6, len(op["prize"]) / 6, my["deckCount"] / 60, op["deckCount"] / 60,
+        my["handCount"] / 10, op["handCount"] / 10, len(my["bench"]) / 5, len(op["bench"]) / 5,
+        *(float(my[s]) for s in STATUS), *(float(op[s]) for s in STATUS),
+        sel["minCount"] / 5, sel["maxCount"] / 5, len(picked) / 5, k / 20,
+        float(bool(st["stadium"])), len(my["discard"]) / 30, len(op["discard"]) / 30,
+        sel["type"] / 10, sel.get("remainDamageCounter", 0) / 10, sel.get("remainEnergyCost", 0) / 5,
+        float(sel.get("deck") is not None), float(st.get("looking") is not None),
+    ]
+    assert len(g) == GLOBAL_F
+
