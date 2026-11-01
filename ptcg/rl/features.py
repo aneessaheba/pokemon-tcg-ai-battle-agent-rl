@@ -23,3 +23,18 @@ STATUS = ("poisoned", "burned", "asleep", "paralyzed", "confused")
 ENERGY_TYPES = (CardType.BASIC_ENERGY, CardType.SPECIAL_ENERGY)
 
 
+def effective_damage(h, attack_id: int, st: dict, me: int) -> tuple[float, bool]:
+    """(damage after weakness/resistance, whether it knocks out the opposing active)."""
+    dmg = h.attacks[attack_id]["damage"]
+    mine, theirs = st["players"][me]["active"], st["players"][1 - me]["active"]
+    if dmg <= 0 or not (mine and mine[0] and theirs and theirs[0]):
+        return dmg, False
+    my_type = h.cards[mine[0]["id"]]["energyType"]
+    target = h.cards[theirs[0]["id"]]
+    if target["weakness"] == my_type:
+        dmg *= 2
+    elif target["resistance"] == my_type:
+        dmg = max(0, dmg - 30)
+    return dmg, dmg >= theirs[0]["hp"]
+
+
