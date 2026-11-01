@@ -74,3 +74,10 @@ def encode(h, obs: dict, picked: list[int]) -> dict:
     ]
     assert len(g) == GLOBAL_F
 
+    slot_ids = np.zeros(N_SLOTS, np.int64)
+    slot_f = np.zeros((N_SLOTS, SLOT_F), np.float32)
+    for base, p in ((0, my), (6, op)):
+        _slot(h, p["active"][0] if p["active"] else None, slot_ids, slot_f, base)
+        for j, mon in enumerate(p["bench"][:5]):
+            _slot(h, mon, slot_ids, slot_f, base + 1 + j)
+
