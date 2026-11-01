@@ -28,3 +28,15 @@ class PolicyNet(nn.Module):
         )
         self.value = nn.Sequential(nn.Linear(hidden, hidden // 2), nn.ReLU(), nn.Linear(hidden // 2, 1))
 
+    def forward(self, x: dict) -> tuple[torch.Tensor, torch.Tensor]:
+        """Returns (logits [B, K] with illegal rows at -inf, value [B])."""
+        b = x["g"].shape[0]
+        slots = self.slot(torch.cat([self.card(x["slot_ids"]), x["slot_f"]], -1)).reshape(b, -1)
+        hand = self.card(x["hand"]).sum(1)
+        s = self.state(torch.cat([x["g"], self.ctx(x["ctx"]), slots, hand], -1))
+        k = x["opt_f"].shape[1]
+        o = torch.cat([x["opt_f"], self.card(x["opt_ids"]).reshape(b, k, -1), s.unsqueeze(1).expand(-1, k, -1)], -1)
+        logits = self.option(o).squeeze(-1).masked_fill(~x["mask"], float("-inf"))
+        return logits, self.value(s).squeeze(-1)
+
+
