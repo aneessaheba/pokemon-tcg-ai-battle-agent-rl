@@ -51,3 +51,11 @@ def _slot(h, mon, ids, feats, i):
     )
 
 
+def encode(h, obs: dict, picked: list[int]) -> dict:
+    """Encode one (sub-)decision. `h` is a HeuristicAgent, used only for its card helpers."""
+    sel, st = obs["select"], obs["current"]
+    me = st["yourIndex"]
+    my, op = st["players"][me], st["players"][1 - me]
+    opts = sel["option"]
+    k = len(opts)
+
