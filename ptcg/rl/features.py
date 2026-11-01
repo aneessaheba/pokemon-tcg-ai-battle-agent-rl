@@ -38,3 +38,16 @@ def effective_damage(h, attack_id: int, st: dict, me: int) -> tuple[float, bool]
     return dmg, dmg >= theirs[0]["hp"]
 
 
+def _slot(h, mon, ids, feats, i):
+    if not mon:
+        return
+    ids[i] = mon["id"]
+    ready = h.ready_damage(mon)
+    feats[i] = (
+        1.0, mon["hp"] / 300, mon["maxHp"] / 300, (mon["maxHp"] - mon["hp"]) / 300,
+        len(mon["energies"]) / 5, max(ready, 0) / 300, float(ready >= 0),
+        h.energy_need(mon) / 4, len(mon["tools"]), h.prize_value(mon["id"]) / 3,
+        float(mon["appearThisTurn"]),
+    )
+
+
