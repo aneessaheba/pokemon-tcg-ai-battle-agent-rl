@@ -81,3 +81,7 @@ def encode(h, obs: dict, picked: list[int]) -> dict:
         for j, mon in enumerate(p["bench"][:5]):
             _slot(h, mon, slot_ids, slot_f, base + 1 + j)
 
+    hand = np.zeros(HAND_MAX, np.int64)
+    for j, c in enumerate((my.get("hand") or [])[:HAND_MAX]):
+        hand[j] = c["id"]
+
