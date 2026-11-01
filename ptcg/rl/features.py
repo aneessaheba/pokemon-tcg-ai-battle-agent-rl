@@ -10,3 +10,16 @@ import numpy as np
 
 from ..consts import Area, CardType, Opt
 
+N_SLOTS = 12       # my active, my 5 bench, opponent active, opponent 5 bench
+SLOT_F = 11
+HAND_MAX = 24
+GLOBAL_F = 38
+N_OPT_TYPES = 17
+N_AREAS = 13
+N_CARD_TYPES = 7
+OPT_F = N_OPT_TYPES + N_AREAS + N_CARD_TYPES + 12
+N_CONTEXTS = 64    # the engine may add contexts; ids are clipped to this
+STATUS = ("poisoned", "burned", "asleep", "paralyzed", "confused")
+ENERGY_TYPES = (CardType.BASIC_ENERGY, CardType.SPECIAL_ENERGY)
+
+
