@@ -85,3 +85,48 @@ def encode(h, obs: dict, picked: list[int]) -> dict:
     for j, c in enumerate((my.get("hand") or [])[:HAND_MAX]):
         hand[j] = c["id"]
 
+    # one row per option, plus the stop row
+    opt_f = np.zeros((k + 1, OPT_F), np.float32)
+    opt_ids = np.zeros((k + 1, 2), np.int64)
+    misc = N_OPT_TYPES + N_AREAS + N_CARD_TYPES
+    for i, o in enumerate(opts):
+        t = o["type"]
+        row = opt_f[i]
+        row[min(t, N_OPT_TYPES - 1)] = 1
+        row[N_OPT_TYPES + min(o.get("area") or 0, N_AREAS - 1)] = 1
+        owner = o.get("playerIndex", me)
+        card = target = None
+        if t == Opt.ATTACK:
+            card = my["active"][0] if my["active"] else None
+            dmg, ko = effective_damage(h, o["attackId"], st, me)
+            row[misc + 2], row[misc + 3] = dmg / 300, float(ko)
+        elif t == Opt.SKILL:
+            card = {"id": o.get("cardId") or 0}
+        elif t == Opt.NUMBER:
+            row[misc + 4] = o["number"] / 10
+        elif "area" in o:
+            card, owner = h.resolve(o, sel, st, me)
+        if "inPlayArea" in o:
+            lst = my["active"] if o["inPlayArea"] == Area.ACTIVE else my["bench"]
+            target = lst[o["inPlayIndex"]] if o["inPlayIndex"] < len(lst) else None
+            row[misc + 1] = float(o["inPlayArea"] == Area.ACTIVE)
+        elif o.get("area") == Area.ACTIVE:
+            row[misc + 1] = 1
+        row[misc] = float(owner == me)
+        cid = (card or {}).get("id") or 0
+        if cid:
+            opt_ids[i, 0] = cid
+            ctype = h.cards[cid]["cardType"]
+            row[N_OPT_TYPES + N_AREAS + ctype] = 1
+            if target and ctype in ENERGY_TYPES:
+                row[misc + 5] = float(h.score_attach_gain(target, cid))
+        mon = target or (card if card and "hp" in card else None)
+        if mon:
+            if target:
+                opt_ids[i, 1] = target["id"]
+            row[misc + 6] = mon["hp"] / 300
+            row[misc + 7] = float(h.ready_damage(mon) >= 0)
+            row[misc + 8] = h.energy_need(mon) / 4
+        row[misc + 9] = float(i in picked)
+    opt_f[k, misc + 10] = 1  # stop row
+
