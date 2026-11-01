@@ -30,3 +30,10 @@ Requires Python 3.11+ and a Kaggle account that has joined the competition.
 uv venv .venv --python 3.11
 uv pip install --python .venv/bin/python kaggle-environments kaggle six pytest
 
+# Competition files (engine bindings, card data, sample deck). Not redistributable, so not in this repo.
+.venv/bin/kaggle competitions download -c the-pokemon-company-ptcg-ai-battle-challenge-playground -p data/raw
+(cd data/raw && unzip -q *.zip)
+cp -R data/raw/sample_submission/sample_submission/sample_submission/cg ./cg
+mkdir -p decks && cp data/raw/sample_submission/sample_submission/sample_submission/deck.csv decks/sample.csv
+```
+
