@@ -130,3 +130,15 @@ def encode(h, obs: dict, picked: list[int]) -> dict:
         row[misc + 9] = float(i in picked)
     opt_f[k, misc + 10] = 1  # stop row
 
+    mask = np.ones(k + 1, bool)
+    mask[list(picked)] = False
+    mask[k] = len(picked) >= sel["minCount"]
+    if len(picked) >= sel["maxCount"]:
+        mask[:k] = False
+    return {
+        "g": np.asarray(g, np.float32), "ctx": np.int64(min(sel["context"], N_CONTEXTS - 1)),
+        "slot_ids": slot_ids, "slot_f": slot_f, "hand": hand,
+        "opt_f": opt_f, "opt_ids": opt_ids, "mask": mask,
+    }
+
+
