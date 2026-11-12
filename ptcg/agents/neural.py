@@ -47,3 +47,32 @@ class NeuralAgent:
             self.last_error = repr(e)
             return self.h(obs)
 
+    def select(self, obs: dict) -> list[int]:
+        sel = obs["select"]
+        k = len(sel["option"])
+        if sel["minCount"] == sel["maxCount"] == k:
+            return list(range(k))
+        picked: list[int] = []
+        while len(picked) < sel["maxCount"]:
+            x = encode(self.h, obs, picked)
+            legal = x["mask"].nonzero()[0]
+            if len(legal) == 1:
+                a = int(legal[0])
+            else:
+                with torch.inference_mode():
+                    logits, value = self.model(to_tensors(collate([x])))
+                if self.greedy:
+                    a = int(logits[0].argmax())
+                else:
+                    dist = torch.distributions.Categorical(logits=logits[0])
+                    a = int(dist.sample())
+                if self.record:
+                    st = obs["current"]
+                    me = st["yourIndex"]
+                    lead = len(st["players"][1 - me]["prize"]) - len(st["players"][me]["prize"])
+                    logp = float(torch.log_softmax(logits[0], -1)[a])
+                    self.traj.append({**x, "act": a, "logp": logp, "val": float(value[0]), "phi": SHAPING * lead})
+            if a == k:  # stop
+                break
+            picked.append(a)
+        return picked
