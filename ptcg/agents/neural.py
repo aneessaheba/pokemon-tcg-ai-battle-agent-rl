@@ -22,3 +22,16 @@ def load_model(weights: str) -> PolicyNet:
     return model.eval()
 
 
+class NeuralAgent:
+    def __init__(self, deck: list[int], weights: str | None = None, model: PolicyNet | None = None,
+                 greedy: bool = True, record: bool = False):
+        self.deck = list(deck)
+        self.model = model if model is not None else load_model(weights or "weights.pt")
+        self.greedy = greedy
+        self.record = record
+        self.h = HeuristicAgent(deck)  # card helpers, and the safe default if the network path fails
+        self.traj: list[dict] = []     # recorded decisions when `record` is on
+        self.fallbacks = 0
+        self.last_error: str | None = None
+        torch.set_num_threads(1)
+
