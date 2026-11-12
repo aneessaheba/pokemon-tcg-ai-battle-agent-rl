@@ -35,3 +35,15 @@ class NeuralAgent:
         self.last_error: str | None = None
         torch.set_num_threads(1)
 
+    def __call__(self, obs: dict, config=None) -> list[int]:
+        if obs["select"] is None:
+            return list(self.deck)
+        if self.record:  # training: let errors surface
+            return self.select(obs)
+        try:
+            return self.select(obs)
+        except Exception as e:
+            self.fallbacks += 1
+            self.last_error = repr(e)
+            return self.h(obs)
+
