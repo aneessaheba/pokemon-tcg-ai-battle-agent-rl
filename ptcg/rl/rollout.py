@@ -9,3 +9,9 @@ import random
 import numpy as np
 import torch
 
+from ..agents.heuristic import HeuristicAgent
+from ..agents.neural import SHAPING, NeuralAgent
+from ..engine import Game
+from .features import encode
+from .model import PolicyNet
+
