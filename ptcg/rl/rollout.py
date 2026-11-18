@@ -15,3 +15,7 @@ from ..engine import Game
 from .features import encode
 from .model import PolicyNet
 
+STATE_KEYS = ("g", "ctx", "slot_ids", "slot_f", "hand")
+OPTION_KEYS = ("opt_f", "opt_ids", "mask")
+
+
