@@ -19,3 +19,13 @@ STATE_KEYS = ("g", "ctx", "slot_ids", "slot_f", "hand")
 OPTION_KEYS = ("opt_f", "opt_ids", "mask")
 
 
+def pack(samples: list[dict], extra: dict) -> dict:
+    """Ragged batch from per-decision samples; `extra` holds per-decision arrays (act, ret, ...)."""
+    out = {k: np.stack([s[k] for s in samples]) for k in STATE_KEYS}
+    out["counts"] = np.array([s["opt_f"].shape[0] for s in samples], np.int64)
+    for k in OPTION_KEYS:
+        out[k] = np.concatenate([s[k] for s in samples])
+    out.update({k: np.asarray(v) for k, v in extra.items()})
+    return out
+
+
