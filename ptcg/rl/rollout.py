@@ -49,3 +49,14 @@ def minibatch(data: dict, idx: np.ndarray) -> dict:
     return out
 
 
+def play(agents: list, decks: list[list[int]]) -> int:
+    """Play one game; returns the winner (0, 1, or 2 for a draw)."""
+    game = Game(decks[0], decks[1])
+    try:
+        while not game.done:
+            game.step(agents[game.player](game.obs))
+        return game.winner if game.obs["current"]["result"] >= 0 else 2
+    finally:
+        game.close()
+
+
