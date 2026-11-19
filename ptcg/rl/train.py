@@ -67,3 +67,32 @@ def train_bc(cfg: BCConfig) -> PolicyNet:
         n = len(data["act"])
         print(f"imitation data: {n} decisions from {cfg.games} games in {time.time() - t0:.0f}s", flush=True)
 
+        rng = np.random.default_rng(cfg.seed)
+        order = rng.permutation(n)
+        held, train = order[: n // 20], order[n // 20:]
+        model = PolicyNet()
+        opt = torch.optim.Adam(model.parameters(), lr=cfg.lr)
+        for epoch in range(cfg.epochs):
+            model.train()
+            rng.shuffle(train)
+            for i in range(0, len(train), cfg.batch):
+                b = to_tensors(rollout.minibatch(data, train[i:i + cfg.batch]))
+                logits, value = model(b)
+                loss = F.cross_entropy(logits, b["act"]) + cfg.value_coef * F.mse_loss(value, b["ret"])
+                opt.zero_grad()
+                loss.backward()
+                opt.step()
+            model.eval()
+            with torch.no_grad():
+                b = to_tensors(rollout.minibatch(data, held))
+                logits, _ = model(b)
+                acc = (logits.argmax(-1) == b["act"]).float().mean().item()
+            print(f"epoch {epoch + 1}/{cfg.epochs}: held-out agreement with heuristic {acc:.3f}", flush=True)
+        s, lo, hi = eval_vs_heuristic(pool, deck, model, cfg.eval_games, cfg.procs, cfg.seed + 1000)
+        print(f"imitation policy vs heuristic over {cfg.eval_games} games: {s:.3f} [95% CI {lo:.3f}, {hi:.3f}]")
+    os.makedirs(os.path.dirname(cfg.out) or ".", exist_ok=True)
+    torch.save(model.state_dict(), cfg.out)
+    print(f"saved {cfg.out}")
+    return model
+
+
