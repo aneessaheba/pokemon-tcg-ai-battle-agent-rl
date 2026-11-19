@@ -157,3 +157,22 @@ def ppo_update(model: PolicyNet, opt, data: dict, cfg: PPOConfig, rng) -> dict:
     return {k: v / steps for k, v in stats.items()}
 
 
+def train_ppo(cfg: PPOConfig) -> PolicyNet:
+    torch.manual_seed(cfg.seed)
+    rng = np.random.default_rng(cfg.seed)
+    pyrng = random.Random(cfg.seed)
+    deck = load_deck(cfg.deck)
+    model = PolicyNet()
+    if cfg.init:
+        model.load_state_dict(torch.load(cfg.init, map_location="cpu"))
+    model.eval()
+    opt = torch.optim.Adam(model.parameters(), lr=cfg.lr)
+    snapshots: list[bytes] = [state_bytes(model)]
+    for path in (cfg.out, cfg.log):
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    fields = ["iter", "games", "decisions", "vs_self", "vs_heuristic_train", "vs_past", "policy", "value",
+              "entropy", "clipped", "eval_score", "eval_lo", "eval_hi", "seconds"]
+    best = -1.0
+    t_start = time.time()
+    print("config:", asdict(cfg), flush=True)
+
