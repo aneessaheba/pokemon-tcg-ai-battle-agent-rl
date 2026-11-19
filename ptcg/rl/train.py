@@ -57,3 +57,13 @@ class BCConfig:
     out: str = "models/bc.pt"
 
 
+def train_bc(cfg: BCConfig) -> PolicyNet:
+    torch.manual_seed(cfg.seed)
+    deck = load_deck(cfg.deck)
+    with get_context("spawn").Pool(cfg.procs) as pool:
+        t0 = time.time()
+        jobs = [(deck, c, cfg.eps, cfg.seed + i) for i, c in enumerate(split(cfg.games, cfg.procs))]
+        data = rollout.merge(pool.starmap(rollout.collect_imitation, jobs))
+        n = len(data["act"])
+        print(f"imitation data: {n} decisions from {cfg.games} games in {time.time() - t0:.0f}s", flush=True)
+
