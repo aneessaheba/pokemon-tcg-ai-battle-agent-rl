@@ -201,3 +201,27 @@ def train_ppo(cfg: PPOConfig) -> PolicyNet:
             res = {k: [r for (_, rs), kk in zip(out, kinds) if kk == k for r in rs] for k in ("self", "heuristic", "past")}
             stats = ppo_update(model, opt, data, cfg, rng)
 
+            row = {"iter": it, "games": cfg.games, "decisions": len(data["act"]),
+                   "vs_self": score(res["self"])[0] if res["self"] else "",
+                   "vs_heuristic_train": score(res["heuristic"])[0] if res["heuristic"] else "",
+                   "vs_past": score(res["past"])[0] if res["past"] else "",
+                   **stats, "seconds": round(time.time() - t_start)}
+            msg = (f"iter {it}: {row['decisions']} decisions | sampled vs heuristic {row['vs_heuristic_train'] or 0:.3f} "
+                   f"vs past {row['vs_past'] or 0:.3f} | entropy {stats['entropy']:.3f} value loss {stats['value']:.3f}")
+            if it % cfg.snapshot_every == 0:
+                snapshots.append(state_bytes(model))
+                snapshots[:] = snapshots[-cfg.max_snapshots:]
+            if it % cfg.eval_every == 0 or it == cfg.iters:
+                s, lo, hi = eval_vs_heuristic(pool, deck, model, cfg.eval_games, cfg.procs, cfg.seed + 10_000 + it)
+                row.update(eval_score=s, eval_lo=lo, eval_hi=hi)
+                msg += f" | greedy vs heuristic {s:.3f} [{lo:.3f}, {hi:.3f}]"
+                torch.save(model.state_dict(), cfg.out.replace(".pt", "_last.pt"))
+                if s > best:
+                    best = s
+                    torch.save(model.state_dict(), cfg.out)
+                    msg += " (best, saved)"
+            log.writerow(row)
+            f.flush()
+            print(msg + f" | {row['seconds']}s", flush=True)
+    print(f"best greedy score vs heuristic during training: {best:.3f} -> {cfg.out}")
+    return model
