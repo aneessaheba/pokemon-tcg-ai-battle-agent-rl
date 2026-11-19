@@ -147,3 +147,29 @@ def collect_ppo(deck: list[int], state: bytes, opponent, n_games: int, seed: int
                 gamma: float = 1.0, lam: float = 0.95) -> tuple[dict | None, list[float]]:
     """Play `n_games` with the current policy sampling its moves.
 
+    `opponent` is "self" (both seats learn), "heuristic", or the saved weights of an
+    older policy. Returns (decisions, results from the learner's side).
+    """
+    torch.manual_seed(seed)
+    model = _load(state)
+    parts, results = [], []
+    for i in range(n_games):
+        learner = NeuralAgent(deck, model=model, greedy=False, record=True)
+        if opponent == "self":
+            other = NeuralAgent(deck, model=model, greedy=False, record=True)
+        elif opponent == "heuristic":
+            other = HeuristicAgent(deck)
+        else:
+            other = NeuralAgent(deck, model=_load(opponent), greedy=False)
+        seat = i % 2
+        agents = [other, learner] if seat else [learner, other]
+        winner = play(agents, [deck, deck])
+        results.append(outcome(winner, seat))
+        for s, a in enumerate(agents):
+            if getattr(a, "record", False):
+                part = _finish(a, outcome(winner, s), gamma, lam)
+                if part:
+                    parts.append(part)
+    return (merge(parts) if parts else None), results
+
+
