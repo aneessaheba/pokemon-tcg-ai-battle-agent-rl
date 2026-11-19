@@ -119,3 +119,27 @@ def _load(state_bytes: bytes) -> PolicyNet:
     return model.eval()
 
 
+def _finish(agent: NeuralAgent, result: float, gamma: float, lam: float) -> dict | None:
+    """Rewards, advantages (GAE) and returns for one player's decisions in one game."""
+    traj = agent.traj
+    agent.traj = []
+    if not traj:
+        return None
+    n = len(traj)
+    val = np.array([t["val"] for t in traj], np.float32)
+    phi = np.array([t["phi"] for t in traj], np.float32)
+    # potential-based shaping: the sum of rewards is still exactly the game result
+    rew = np.append(phi[1:] - phi[:-1], result - phi[-1]).astype(np.float32)
+    adv = np.zeros(n, np.float32)
+    last = 0.0
+    for t in reversed(range(n)):
+        next_val = val[t + 1] if t + 1 < n else 0.0
+        delta = rew[t] + gamma * next_val - val[t]
+        last = delta + gamma * lam * last
+        adv[t] = last
+    extra = {"act": np.array([t["act"] for t in traj], np.int64),
+             "logp": np.array([t["logp"] for t in traj], np.float32),
+             "val": val, "adv": adv, "ret": adv + val}
+    return pack(traj, extra)
+
+
