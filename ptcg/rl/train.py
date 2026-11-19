@@ -35,3 +35,9 @@ def score(results: list[float]) -> tuple[float, float, float]:
     return s / n, lo, hi
 
 
+def eval_vs_heuristic(pool, deck, model, n_games: int, procs: int, seed: int):
+    sb = state_bytes(model)
+    jobs = [(deck, sb, c, seed + i) for i, c in enumerate(split(n_games, procs))]
+    return score([r for part in pool.starmap(rollout.evaluate, jobs) for r in part])
+
+
