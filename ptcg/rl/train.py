@@ -27,3 +27,11 @@ def split(n: int, parts: int) -> list[int]:
     return [c for c in (n // parts + (i < n % parts) for i in range(parts)) if c]
 
 
+def score(results: list[float]) -> tuple[float, float, float]:
+    """Match score (win 1, draw 0.5) with a Wilson 95% interval."""
+    n = len(results)
+    s = sum((r + 1) / 2 for r in results)
+    lo, hi = wilson(s, n)
+    return s / n, lo, hi
+
+
