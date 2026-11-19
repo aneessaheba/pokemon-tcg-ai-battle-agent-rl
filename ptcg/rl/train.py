@@ -176,3 +176,12 @@ def train_ppo(cfg: PPOConfig) -> PolicyNet:
     t_start = time.time()
     print("config:", asdict(cfg), flush=True)
 
+    with get_context("spawn").Pool(cfg.procs) as pool, open(cfg.log, "w", newline="") as f:
+        log = csv.DictWriter(f, fieldnames=fields)
+        log.writeheader()
+        s, lo, hi = eval_vs_heuristic(pool, deck, model, cfg.eval_games, cfg.procs, cfg.seed + 10_000)
+        print(f"iter 0: greedy vs heuristic {s:.3f} [{lo:.3f}, {hi:.3f}]", flush=True)
+        log.writerow({"iter": 0, "eval_score": s, "eval_lo": lo, "eval_hi": hi, "seconds": 0})
+        best = s
+        torch.save(model.state_dict(), cfg.out)
+
