@@ -33,3 +33,19 @@ def merge(parts: list[dict]) -> dict:
     return {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
 
 
+def minibatch(data: dict, idx: np.ndarray) -> dict:
+    """Padded batch for the decisions in `idx`."""
+    counts = data["counts"][idx]
+    starts = (np.cumsum(data["counts"]) - data["counts"])[idx]
+    b, kmax, total = len(idx), int(counts.max()), int(counts.sum())
+    rows = np.repeat(np.arange(b), counts)
+    cols = np.arange(total) - np.repeat(np.cumsum(counts) - counts, counts)
+    src = np.repeat(starts, counts) + cols
+    out = {k: data[k][idx] for k in data if k not in OPTION_KEYS and k != "counts"}
+    for k in OPTION_KEYS:
+        arr = np.zeros((b, kmax) + data[k].shape[1:], data[k].dtype)
+        arr[rows, cols] = data[k][src]
+        out[k] = arr
+    return out
+
+
