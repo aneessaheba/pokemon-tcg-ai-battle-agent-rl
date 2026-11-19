@@ -173,3 +173,15 @@ def collect_ppo(deck: list[int], state: bytes, opponent, n_games: int, seed: int
     return (merge(parts) if parts else None), results
 
 
+def evaluate(deck: list[int], state: bytes, n_games: int, seed: int) -> list[float]:
+    """Greedy policy against the heuristic; results from the policy's side."""
+    torch.manual_seed(seed)
+    model = _load(state)
+    results = []
+    for i in range(n_games):
+        agents = [NeuralAgent(deck, model=model), HeuristicAgent(deck)]
+        seat = i % 2
+        if seat:
+            agents.reverse()
+        results.append(outcome(play(agents, [deck, deck]), seat))
+    return results
