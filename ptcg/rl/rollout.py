@@ -99,3 +99,16 @@ class Teacher:
         return picks
 
 
+def collect_imitation(deck: list[int], n_games: int, eps: float, seed: int) -> dict:
+    rng = random.Random(seed)
+    parts = []
+    for _ in range(n_games):
+        teachers = [Teacher(deck, eps, rng), Teacher(deck, eps, rng)]
+        winner = play(teachers, [deck, deck])
+        for seat, t in enumerate(teachers):
+            if t.samples:
+                ret = np.full(len(t.samples), outcome(winner, seat), np.float32)
+                parts.append(pack(t.samples, {"act": np.array(t.labels, np.int64), "ret": ret}))
+    return merge(parts)
+
+
