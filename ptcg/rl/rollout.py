@@ -29,3 +29,7 @@ def pack(samples: list[dict], extra: dict) -> dict:
     return out
 
 
+def merge(parts: list[dict]) -> dict:
+    return {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
+
+
