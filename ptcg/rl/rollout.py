@@ -72,3 +72,9 @@ class Teacher:
     what the heuristic would have done), so the data covers states off its usual path.
     """
 
+    def __init__(self, deck: list[int], eps: float, rng: random.Random):
+        self.h = HeuristicAgent(deck)
+        self.eps, self.rng = eps, rng
+        self.samples: list[dict] = []
+        self.labels: list[int] = []
+
