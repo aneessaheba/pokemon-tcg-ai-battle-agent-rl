@@ -185,3 +185,19 @@ def train_ppo(cfg: PPOConfig) -> PolicyNet:
         best = s
         torch.save(model.state_dict(), cfg.out)
 
+        for it in range(1, cfg.iters + 1):
+            sb = state_bytes(model)
+            n_h = round(cfg.games * cfg.frac_heuristic)
+            n_p = round(cfg.games * cfg.frac_past)
+            plan = [("self", cfg.games - n_h - n_p), ("heuristic", n_h), ("past", n_p)]
+            jobs, kinds = [], []
+            for kind, total in plan:
+                for c in split(total, max(1, round(cfg.procs * total / cfg.games))):
+                    opp = pyrng.choice(snapshots) if kind == "past" else kind
+                    jobs.append((deck, sb, opp, c, pyrng.randrange(1 << 30), cfg.gamma, cfg.lam))
+                    kinds.append(kind)
+            out = pool.starmap(rollout.collect_ppo, jobs)
+            data = rollout.merge([d for d, _ in out if d is not None])
+            res = {k: [r for (_, rs), kk in zip(out, kinds) if kk == k for r in rs] for k in ("self", "heuristic", "past")}
+            stats = ppo_update(model, opt, data, cfg, rng)
+
