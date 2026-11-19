@@ -78,3 +78,24 @@ class Teacher:
         self.samples: list[dict] = []
         self.labels: list[int] = []
 
+    def __call__(self, obs: dict) -> list[int]:
+        sel = obs["select"]
+        k = len(sel["option"])
+        picks = self.h(obs)
+        if not (sel["minCount"] == sel["maxCount"] == k):
+            picked: list[int] = []
+            for j in range(sel["maxCount"]):
+                x = encode(self.h, obs, picked)
+                label = picks[j] if j < len(picks) else k
+                if x["mask"].sum() > 1:
+                    self.samples.append(x)
+                    self.labels.append(label)
+                if label == k:
+                    break
+                picked.append(label)
+        if self.rng.random() < self.eps:
+            n = self.rng.randint(sel["minCount"], sel["maxCount"])
+            return self.rng.sample(range(k), n)
+        return picks
+
+
