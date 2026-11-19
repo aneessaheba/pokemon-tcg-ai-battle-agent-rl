@@ -41,3 +41,19 @@ def eval_vs_heuristic(pool, deck, model, n_games: int, procs: int, seed: int):
     return score([r for part in pool.starmap(rollout.evaluate, jobs) for r in part])
 
 
+# ------------------------------------------------------------------ imitation
+@dataclass
+class BCConfig:
+    deck: str = "decks/sample.csv"
+    games: int = 4000
+    eps: float = 0.1
+    epochs: int = 8
+    batch: int = 1024
+    lr: float = 1e-3
+    value_coef: float = 0.5
+    eval_games: int = 400
+    procs: int = 6
+    seed: int = 0
+    out: str = "models/bc.pt"
+
+
