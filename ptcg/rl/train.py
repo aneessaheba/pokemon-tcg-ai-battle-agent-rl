@@ -124,3 +124,36 @@ class PPOConfig:
     log: str = "outputs/ppo_log.csv"
 
 
+def ppo_update(model: PolicyNet, opt, data: dict, cfg: PPOConfig, rng) -> dict:
+    n = len(data["act"])
+    adv = data["adv"]
+    data = {**data, "adv": (adv - adv.mean()) / (adv.std() + 1e-8)}
+    stats = {"policy": 0.0, "value": 0.0, "entropy": 0.0, "clipped": 0.0}
+    steps = 0
+    model.train()
+    for _ in range(cfg.epochs):
+        order = rng.permutation(n)
+        for i in range(0, n, cfg.batch):
+            b = to_tensors(rollout.minibatch(data, order[i:i + cfg.batch]))
+            logits, value = model(b)
+            logp_all = torch.log_softmax(logits, -1)
+            logp = logp_all.gather(1, b["act"].unsqueeze(1)).squeeze(1)
+            ratio = torch.exp(logp - b["logp"])
+            surr = torch.min(ratio * b["adv"], ratio.clamp(1 - cfg.clip, 1 + cfg.clip) * b["adv"])
+            probs = logp_all.exp()
+            entropy = -(probs * logp_all.masked_fill(~b["mask"], 0.0)).sum(-1).mean()
+            v_loss = F.mse_loss(value, b["ret"])
+            loss = -surr.mean() + cfg.value_coef * v_loss - cfg.entropy_coef * entropy
+            opt.zero_grad()
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.max_grad_norm)
+            opt.step()
+            stats["policy"] += -surr.mean().item()
+            stats["value"] += v_loss.item()
+            stats["entropy"] += entropy.item()
+            stats["clipped"] += ((ratio - 1).abs() > cfg.clip).float().mean().item()
+            steps += 1
+    model.eval()
+    return {k: v / steps for k, v in stats.items()}
+
+
