@@ -112,3 +112,10 @@ def collect_imitation(deck: list[int], n_games: int, eps: float, seed: int) -> d
     return merge(parts)
 
 
+# ------------------------------------------------------------------ PPO data
+def _load(state_bytes: bytes) -> PolicyNet:
+    model = PolicyNet()
+    model.load_state_dict(torch.load(io.BytesIO(state_bytes), map_location="cpu"))
+    return model.eval()
+
+
