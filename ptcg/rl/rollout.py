@@ -143,3 +143,7 @@ def _finish(agent: NeuralAgent, result: float, gamma: float, lam: float) -> dict
     return pack(traj, extra)
 
 
+def collect_ppo(deck: list[int], state: bytes, opponent, n_games: int, seed: int,
+                gamma: float = 1.0, lam: float = 0.95) -> tuple[dict | None, list[float]]:
+    """Play `n_games` with the current policy sampling its moves.
+
