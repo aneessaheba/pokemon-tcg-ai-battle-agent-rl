@@ -96,3 +96,31 @@ def train_bc(cfg: BCConfig) -> PolicyNet:
     return model
 
 
+# ------------------------------------------------------------------------ PPO
+@dataclass
+class PPOConfig:
+    deck: str = "decks/sample.csv"
+    init: str = "models/bc.pt"     # starting weights; "" trains from scratch
+    iters: int = 100
+    games: int = 300               # games per iteration
+    frac_heuristic: float = 0.3    # share of games against the heuristic
+    frac_past: float = 0.2         # share against older versions of the policy
+    snapshot_every: int = 10
+    max_snapshots: int = 8
+    epochs: int = 3
+    batch: int = 2048
+    lr: float = 1e-4
+    clip: float = 0.2
+    value_coef: float = 0.5
+    entropy_coef: float = 0.01
+    gamma: float = 1.0
+    lam: float = 0.95
+    max_grad_norm: float = 0.5
+    eval_every: int = 10
+    eval_games: int = 400
+    procs: int = 6
+    seed: int = 0
+    out: str = "models/ppo.pt"
+    log: str = "outputs/ppo_log.csv"
+
+
