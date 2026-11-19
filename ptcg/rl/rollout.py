@@ -60,3 +60,7 @@ def play(agents: list, decks: list[list[int]]) -> int:
         game.close()
 
 
+def outcome(winner: int, seat: int) -> float:
+    return 0.0 if winner == 2 else (1.0 if winner == seat else -1.0)
+
+
