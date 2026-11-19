@@ -68,3 +68,7 @@ def outcome(winner: int, seat: int) -> float:
 class Teacher:
     """Heuristic player that records its choices as labelled sub-decisions.
 
+    With probability `eps` it plays a random legal move instead (still recording
+    what the heuristic would have done), so the data covers states off its usual path.
+    """
+
