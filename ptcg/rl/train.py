@@ -17,3 +17,9 @@ from . import rollout
 from .model import PolicyNet, to_tensors
 
 
+def state_bytes(model: PolicyNet) -> bytes:
+    buf = io.BytesIO()
+    torch.save({k: v.cpu() for k, v in model.state_dict().items()}, buf)
+    return buf.getvalue()
+
+
