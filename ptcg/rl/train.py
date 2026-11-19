@@ -23,3 +23,7 @@ def state_bytes(model: PolicyNet) -> bytes:
     return buf.getvalue()
 
 
+def split(n: int, parts: int) -> list[int]:
+    return [c for c in (n // parts + (i < n % parts) for i in range(parts)) if c]
+
+
