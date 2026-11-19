@@ -64,3 +64,7 @@ def outcome(winner: int, seat: int) -> float:
     return 0.0 if winner == 2 else (1.0 if winner == seat else -1.0)
 
 
+# ------------------------------------------------------------- imitation data
+class Teacher:
+    """Heuristic player that records its choices as labelled sub-decisions.
+
