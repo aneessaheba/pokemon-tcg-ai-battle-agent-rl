@@ -30,3 +30,5 @@ def main() -> None:
         train_ppo(PPOConfig(**args))
 
 
+if __name__ == "__main__":
+    main()
