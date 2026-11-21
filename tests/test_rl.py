@@ -16,3 +16,6 @@ from ptcg.rl.features import collate, encode  # noqa: E402
 from ptcg.rl.model import PolicyNet, to_tensors  # noqa: E402
 from ptcg.rl.train import state_bytes  # noqa: E402
 
+DECK = load_deck(os.path.join(ROOT, "decks", "sample.csv"))
+
+
