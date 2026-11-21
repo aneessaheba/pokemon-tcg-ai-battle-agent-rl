@@ -10,3 +10,8 @@ import dataclasses
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from ptcg.rl.train import BCConfig, PPOConfig, train_bc, train_ppo  # noqa: E402
+
+
