@@ -37,3 +37,12 @@ def test_mask_stop_rule():
         game.close()
 
 
+def test_untrained_network_plays_legal_games():
+    torch.manual_seed(0)
+    model = PolicyNet().eval()
+    for i in range(6):
+        agents = [NeuralAgent(DECK, model=model, greedy=False, record=True), HeuristicAgent(DECK)]
+        assert rollout.play(agents, [DECK, DECK]) in (0, 1, 2)   # engine raises on an illegal pick
+        assert agents[0].traj
+
+
