@@ -65,3 +65,10 @@ def test_minibatch_matches_collate():
     assert np.abs(data["ret"]).max() < 3
 
 
+def test_shaped_rewards_sum_to_result():
+    class Fake:
+        traj = [dict(encode(HeuristicAgent(DECK), g.obs, []), act=0, logp=0.0, val=0.0, phi=p)
+                for g in [Game(DECK, DECK)] for p in (0.0, 0.1, -0.2)]
+    part = rollout._finish(Fake, result=1.0, gamma=1.0, lam=1.0)
+    # with gamma = lambda = 1 and zero values, the first advantage is the total reward
+    assert abs(part["adv"][0] - 1.0) < 1e-6
