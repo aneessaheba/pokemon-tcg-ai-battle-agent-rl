@@ -46,3 +46,22 @@ def test_untrained_network_plays_legal_games():
         assert agents[0].traj
 
 
+def test_minibatch_matches_collate():
+    torch.manual_seed(0)
+    data, _ = rollout.collect_ppo(DECK, state_bytes(PolicyNet()), "self", 2, seed=0)
+    n = len(data["act"])
+    assert data["counts"].sum() == len(data["mask"])
+    idx = np.array([n - 1, 0, n // 2])
+    b = rollout.minibatch(data, idx)
+    starts = np.cumsum(data["counts"]) - data["counts"]
+    for row, i in enumerate(idx):
+        c = data["counts"][i]
+        assert (b["opt_f"][row, :c] == data["opt_f"][starts[i]:starts[i] + c]).all()
+        assert not b["mask"][row, c:].any()
+        assert b["mask"][row, b["act"][row]]                # the action taken was legal
+    logits, value = PolicyNet()(to_tensors(b))
+    assert logits.shape == b["mask"].shape and value.shape == (3,)
+    # returns are bounded by the game result plus the shaping potential
+    assert np.abs(data["ret"]).max() < 3
+
+
