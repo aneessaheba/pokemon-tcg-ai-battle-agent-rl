@@ -65,6 +65,29 @@ def outcome(winner: int, seat: int) -> float:
 
 
 # ------------------------------------------------------------- imitation data
+def label_substeps(h: HeuristicAgent, obs: dict, picks: list[int]) -> tuple[list[dict], list[int]]:
+    """Turn one engine decision and the picks made into labelled one-at-a-time choices.
+
+    Forced choices (a single legal row) carry no information and are skipped.
+    """
+    sel = obs["select"]
+    k = len(sel["option"])
+    samples, labels = [], []
+    if sel["minCount"] == sel["maxCount"] == k:
+        return samples, labels
+    picked: list[int] = []
+    for j in range(sel["maxCount"]):
+        x = encode(h, obs, picked)
+        label = picks[j] if j < len(picks) else k
+        if x["mask"].sum() > 1:
+            samples.append(x)
+            labels.append(label)
+        if label == k:
+            break
+        picked.append(label)
+    return samples, labels
+
+
 class Teacher:
     """Heuristic player that records its choices as labelled sub-decisions.
 
@@ -82,17 +105,9 @@ class Teacher:
         sel = obs["select"]
         k = len(sel["option"])
         picks = self.h(obs)
-        if not (sel["minCount"] == sel["maxCount"] == k):
-            picked: list[int] = []
-            for j in range(sel["maxCount"]):
-                x = encode(self.h, obs, picked)
-                label = picks[j] if j < len(picks) else k
-                if x["mask"].sum() > 1:
-                    self.samples.append(x)
-                    self.labels.append(label)
-                if label == k:
-                    break
-                picked.append(label)
+        samples, labels = label_substeps(self.h, obs, picks)
+        self.samples += samples
+        self.labels += labels
         if self.rng.random() < self.eps:
             n = self.rng.randint(sel["minCount"], sel["maxCount"])
             return self.rng.sample(range(k), n)
@@ -110,6 +125,48 @@ def collect_imitation(deck: list[int], n_games: int, eps: float, seed: int) -> d
                 ret = np.full(len(t.samples), outcome(winner, seat), np.float32)
                 parts.append(pack(t.samples, {"act": np.array(t.labels, np.int64), "ret": ret}))
     return merge(parts)
+
+
+def collect_replays(paths: list[str], team: str) -> tuple[dict | None, list[int]]:
+    """Labelled decisions of `team` from Kaggle replay files, plus the deck they played.
+
+    A replay stores, for every step, each player's observation and the action they
+    then took, which is exactly the (state, choice) pair imitation needs.
+    """
+    import json
+
+    parts, deck = [], []
+    for path in paths:
+        with open(path) as f:
+            rep = json.load(f)
+        names = rep["info"]["TeamNames"]
+        if team not in names or names[0] == names[1]:
+            continue
+        seat = names.index(team)
+        steps = rep["steps"]
+        this_deck = steps[1][seat]["action"]
+        if not isinstance(this_deck, list) or len(this_deck) != 60:
+            continue
+        deck = this_deck
+        h = HeuristicAgent(deck)
+        samples, labels = [], []
+        for i in range(1, len(steps) - 1):
+            cur = steps[i][seat]
+            obs = cur["observation"]
+            picks = steps[i + 1][seat]["action"]
+            sel = obs.get("select")
+            if cur["status"] != "ACTIVE" or not sel or not isinstance(picks, list):
+                continue
+            k = len(sel["option"])
+            if not (sel["minCount"] <= len(picks) <= sel["maxCount"]) or any(not (0 <= a < k) for a in picks):
+                continue
+            x, y = label_substeps(h, obs, picks)
+            samples += x
+            labels += y
+        if samples:
+            ret = np.full(len(samples), float(rep["rewards"][seat] or 0), np.float32)
+            parts.append(pack(samples, {"act": np.array(labels, np.int64), "ret": ret}))
+    return (merge(parts) if parts else None), deck
 
 
 # ------------------------------------------------------------------ PPO data

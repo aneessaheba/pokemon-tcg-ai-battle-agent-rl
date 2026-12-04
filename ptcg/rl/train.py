@@ -1,5 +1,6 @@
 """Training loops: imitation of the heuristic, then PPO self-play."""
 import csv
+import glob
 import io
 import os
 import random
@@ -42,9 +43,27 @@ def eval_vs_heuristic(pool, deck, model, n_games: int, procs: int, seed: int):
 
 
 # ------------------------------------------------------------------ imitation
+def equivalent_rows(b: dict) -> torch.Tensor:
+    """Rows indistinguishable from the labelled one (e.g. two copies of a card in hand).
+
+    Which copy the teacher clicked is arbitrary, so imitation treats them all as correct.
+    """
+    idx = b["act"].view(-1, 1, 1)
+    same_f = (b["opt_f"] == b["opt_f"].gather(1, idx.expand(-1, 1, b["opt_f"].shape[2]))).all(-1)
+    same_id = (b["opt_ids"] == b["opt_ids"].gather(1, idx.expand(-1, 1, b["opt_ids"].shape[2]))).all(-1)
+    return same_f & same_id & b["mask"]
+
+
+def imitation_loss(logits: torch.Tensor, b: dict) -> torch.Tensor:
+    logp = torch.log_softmax(logits, -1)
+    return -torch.logsumexp(logp.masked_fill(~equivalent_rows(b), float("-inf")), -1).mean()
+
+
 @dataclass
 class BCConfig:
     deck: str = "decks/sample.csv"
+    replays: str = ""              # folder of Kaggle replays; if set, imitate `team` instead of the heuristic
+    team: str = ""
     games: int = 4000
     eps: float = 0.1
     epochs: int = 8
@@ -59,17 +78,27 @@ class BCConfig:
 
 def train_bc(cfg: BCConfig) -> PolicyNet:
     torch.manual_seed(cfg.seed)
-    deck = load_deck(cfg.deck)
     with get_context("spawn").Pool(cfg.procs) as pool:
         t0 = time.time()
-        jobs = [(deck, c, cfg.eps, cfg.seed + i) for i, c in enumerate(split(cfg.games, cfg.procs))]
-        data = rollout.merge(pool.starmap(rollout.collect_imitation, jobs))
+        if cfg.replays:
+            files = sorted(glob.glob(os.path.join(cfg.replays, "*.json")))
+            out = pool.starmap(rollout.collect_replays, [(files[i::cfg.procs], cfg.team) for i in range(cfg.procs)])
+            data = rollout.merge([d for d, _ in out if d is not None])
+            deck = next(dk for _, dk in out if dk)
+            with open(cfg.deck, "w") as f:  # the deck the imitated team played
+                f.write("\n".join(map(str, deck)) + "\n")
+            source, teacher = f"{len(files)} replays of {cfg.team}", cfg.team
+        else:
+            deck = load_deck(cfg.deck)
+            jobs = [(deck, c, cfg.eps, cfg.seed + i) for i, c in enumerate(split(cfg.games, cfg.procs))]
+            data = rollout.merge(pool.starmap(rollout.collect_imitation, jobs))
+            source, teacher = f"{cfg.games} heuristic games", "heuristic"
         n = len(data["act"])
-        print(f"imitation data: {n} decisions from {cfg.games} games in {time.time() - t0:.0f}s", flush=True)
+        print(f"imitation data: {n} decisions from {source} in {time.time() - t0:.0f}s", flush=True)
 
         rng = np.random.default_rng(cfg.seed)
-        order = rng.permutation(n)
-        held, train = order[: n // 20], order[n // 20:]
+        # hold out the last 5% (whole games the model never trains on)
+        held, train = np.arange(n - n // 20, n), np.arange(n - n // 20)
         model = PolicyNet()
         opt = torch.optim.Adam(model.parameters(), lr=cfg.lr)
         for epoch in range(cfg.epochs):
@@ -78,7 +107,7 @@ def train_bc(cfg: BCConfig) -> PolicyNet:
             for i in range(0, len(train), cfg.batch):
                 b = to_tensors(rollout.minibatch(data, train[i:i + cfg.batch]))
                 logits, value = model(b)
-                loss = F.cross_entropy(logits, b["act"]) + cfg.value_coef * F.mse_loss(value, b["ret"])
+                loss = imitation_loss(logits, b) + cfg.value_coef * F.mse_loss(value, b["ret"])
                 opt.zero_grad()
                 loss.backward()
                 opt.step()
@@ -86,8 +115,8 @@ def train_bc(cfg: BCConfig) -> PolicyNet:
             with torch.no_grad():
                 b = to_tensors(rollout.minibatch(data, held))
                 logits, _ = model(b)
-                acc = (logits.argmax(-1) == b["act"]).float().mean().item()
-            print(f"epoch {epoch + 1}/{cfg.epochs}: held-out agreement with heuristic {acc:.3f}", flush=True)
+                acc = equivalent_rows(b).gather(1, logits.argmax(-1, keepdim=True)).float().mean().item()
+            print(f"epoch {epoch + 1}/{cfg.epochs}: held-out agreement with {teacher} {acc:.3f}", flush=True)
         s, lo, hi = eval_vs_heuristic(pool, deck, model, cfg.eval_games, cfg.procs, cfg.seed + 1000)
         print(f"imitation policy vs heuristic over {cfg.eval_games} games: {s:.3f} [95% CI {lo:.3f}, {hi:.3f}]")
     os.makedirs(os.path.dirname(cfg.out) or ".", exist_ok=True)
