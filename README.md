@@ -37,3 +37,26 @@ cp -R data/raw/sample_submission/sample_submission/sample_submission/cg ./cg
 mkdir -p decks && cp data/raw/sample_submission/sample_submission/sample_submission/deck.csv decks/sample.csv
 ```
 
+## Usage
+
+```bash
+.venv/bin/python -m pytest                                              # tests
+.venv/bin/python scripts/run_arena.py --a heuristic --b random -n 300   # measure A against B
+.venv/bin/python scripts/build_submission.py --agent heuristic --name heuristic_v1
+```
+
+`build_submission.py` writes `submissions/<name>/submission.tar.gz`, then unpacks it into an empty folder and plays a full match from there, so a broken package fails locally instead of on the ladder.
+
+## Layout
+
+- `ptcg/agents/heuristic.py`: the rule-based agent. It scores every legal option and takes the best; nothing is tuned to one deck.
+- `ptcg/agents/random_agent.py`: uniform random baseline.
+- `ptcg/arena.py`: match runner on Kaggle's own `cabt` environment, with Wilson 95% intervals and counts of illegal moves and internal errors.
+- `ptcg/cards.py`, `ptcg/consts.py`: card database access and the engine's integer codes.
+- `scripts/`: command-line entry points.
+
+## Credits and licence notes
+
+The game engine, card data and sample submission belong to Pokémon/Nintendo/Creatures/GAME FREAK and are licensed for competition use only; they are deliberately excluded from this repository (`cg/`, `data/`, `submissions/`).
+
+Design references: [kapitan05/ptcg-rl](https://github.com/kapitan05/ptcg-rl) (imitation → Transformer → PPO pipeline) and [Makkkelyie/pokemon-tcg-ai](https://github.com/Makkkelyie/pokemon-tcg-ai) (local match harness and submission packaging).
