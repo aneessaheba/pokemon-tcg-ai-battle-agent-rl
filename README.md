@@ -9,7 +9,8 @@ The project builds up in stages, measuring each one against the last:
 | 1 | Rule-based baseline (`heuristic`) | Done |
 | 2 | Local arena with confidence intervals | Done |
 | 3 | Neural agent: imitation of the baseline, then PPO self-play | Done (first results) |
-| 4 | Comparison write-up and ladder results | Planned |
+| 4 | Imitation of a top ladder team from public replays, then PPO | Done (first results) |
+| 5 | Comparison write-up and ladder results | In progress |
 
 ## Results so far
 
@@ -24,6 +25,25 @@ Local arena, best-of-3 matches, seats swapped every other match, both sides on t
 | neural, PPO run 2 (lr 3e-4, 50% of games vs heuristic) | heuristic | 600 | 0.588 | 0.549 – 0.627 |
 
 The mirror match is the harness check: its interval contains 0.5, as it should.
+
+### Learning from the top of the ladder
+
+Kaggle replays record each player's observation and the choice they made. Training on 500 replays (83,052 decisions) of the top-ranked team, on that team's Mega Lucario ex deck, then fine-tuning with PPO:
+
+| A (Lucario deck) | B | Matches | A's score | 95% interval |
+|---|---|---|---|---|
+| imitation of top team, 115 replays | heuristic, same deck | 600 games | 0.378 | 0.340 – 0.418 |
+| imitation of top team, 500 replays | heuristic, same deck | 600 games | 0.540 | 0.500 – 0.579 |
+| imitation + PPO (100 iterations) | heuristic, same deck | 600 | 0.812 | 0.778 – 0.841 |
+| imitation + PPO (100 iterations) | heuristic, sample deck | 300 | 0.710 | 0.656 – 0.758 |
+
+The imitation model agrees with the top team on about 68% of held-out decisions, counting interchangeable options (two copies of the same card) as the same choice. That is not enough to play well on its own, but it is a much better starting point for PPO than imitating the heuristic was: the score against the heuristic rose steadily through all 100 iterations.
+
+A round-robin of eight top-team decks, all piloted by the heuristic (`scripts/deck_gauntlet.py`), showed that most of them do worse than the sample deck in its hands. The deck was not the bottleneck; the pilot was.
+
+All of these numbers are relative to this project's own heuristic, which rates near the bottom of the real ladder (about 280). They show the method improving, not ladder strength.
+
+### Notes on the first two stages
 
 Imitation reproduces the baseline (97% agreement on held-out decisions) and plays level with it. PPO then adds a modest but real edge: run 2's interval sits clearly above 0.5. Each PPO row is the final model after 150 iterations of 400 games, not the best checkpoint, so the number is not inflated by picking a lucky evaluation. Gains flatten after about 50 iterations; both players use the same simple deck, where the draw decides many games.
 
@@ -52,6 +72,11 @@ mkdir -p decks && cp data/raw/sample_submission/sample_submission/sample_submiss
 .venv/bin/python scripts/train.py bc                                    # imitate the baseline -> models/bc.pt
 .venv/bin/python scripts/train.py ppo --lr 3e-4 --frac-heuristic 0.5    # PPO self-play -> models/ppo.pt
 .venv/bin/python scripts/run_arena.py --a neural --weights-a models/ppo_last.pt --b heuristic -n 600
+
+# imitate a ladder team from downloaded replays, then fine-tune
+.venv/bin/python scripts/train.py bc --replays data/replays/expert --team <team name> --deck decks/expert.csv --epochs 30 --out models/clone.pt
+.venv/bin/python scripts/train.py ppo --init models/clone.pt --deck decks/expert.csv --lr 3e-4 --frac-heuristic 0.5 --out models/clone_ppo.pt
+.venv/bin/python scripts/deck_gauntlet.py decks/*.csv --games 200          # which deck does the heuristic pilot best?
 ```
 
 `build_submission.py` writes `submissions/<name>/submission.tar.gz`, then unpacks it into an empty folder and plays a full match from there, so a broken package fails locally instead of on the ladder.
