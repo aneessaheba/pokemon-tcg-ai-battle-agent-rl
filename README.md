@@ -55,8 +55,6 @@ mkdir -p decks && cp data/raw/sample_submission/sample_submission/sample_submiss
 - `ptcg/cards.py`, `ptcg/consts.py`: card database access and the engine's integer codes.
 - `scripts/`: command-line entry points.
 
-## Credits and licence notes
+## Licence note
 
 The game engine, card data and sample submission belong to Pokémon/Nintendo/Creatures/GAME FREAK and are licensed for competition use only; they are deliberately excluded from this repository (`cg/`, `data/`, `submissions/`).
-
-Design references: [kapitan05/ptcg-rl](https://github.com/kapitan05/ptcg-rl) (imitation → Transformer → PPO pipeline) and [Makkkelyie/pokemon-tcg-ai](https://github.com/Makkkelyie/pokemon-tcg-ai) (local match harness and submission packaging).
