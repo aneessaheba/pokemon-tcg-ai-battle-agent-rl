@@ -33,3 +33,36 @@ def agent(obs):
     return _AGENT(obs)
 '''
 
+CHECK = '''
+from kaggle_environments import make
+env = make("cabt", configuration={"bo": 3}, debug=True)
+env.run(["main.py", "main.py"])
+last = env.steps[-1]
+assert [s.status for s in last] == ["DONE", "DONE"], [s.status for s in last]
+print("packaged agent played a full best-of-3:", len(env.steps), "steps, rewards", [s.reward for s in last])
+'''
+
+
+def keep(info: tarfile.TarInfo):
+    name = os.path.basename(info.name)
+    if name == "__pycache__" or name.endswith(".pyc") or name == ".DS_Store":
+        return None
+    return info
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--agent", default="heuristic")
+    ap.add_argument("--deck", default="decks/sample.csv")
+    ap.add_argument("--weights", default="", help="network weights, for --agent neural")
+    ap.add_argument("--name", default="submission", help="output folder under submissions/")
+    args = ap.parse_args()
+
+    sys.path.insert(0, ROOT)
+    from ptcg.cards import load_deck
+
+    deck = load_deck(os.path.join(ROOT, args.deck))
+    out_dir = os.path.join(ROOT, "submissions", args.name)
+    os.makedirs(out_dir, exist_ok=True)
+    tar_path = os.path.join(out_dir, "submission.tar.gz")
+
