@@ -66,3 +66,29 @@ def main() -> None:
     os.makedirs(out_dir, exist_ok=True)
     tar_path = os.path.join(out_dir, "submission.tar.gz")
 
+    with tempfile.TemporaryDirectory() as tmp:
+        with open(os.path.join(tmp, "main.py"), "w") as f:
+            kwargs = {"weights": "weights.pt"} if args.weights else {}
+            f.write(MAIN_TEMPLATE.format(agent=args.agent, kwargs=kwargs))
+        with open(os.path.join(tmp, "deck.csv"), "w") as f:
+            f.write("\n".join(map(str, deck)) + "\n")
+        with tarfile.open(tar_path, "w:gz") as tar:
+            tar.add(os.path.join(tmp, "main.py"), "main.py")
+            tar.add(os.path.join(tmp, "deck.csv"), "deck.csv")
+            if args.weights:
+                tar.add(os.path.join(ROOT, args.weights), "weights.pt")
+            tar.add(os.path.join(ROOT, "cg"), "cg", filter=keep)
+            tar.add(os.path.join(ROOT, "ptcg"), "ptcg", filter=keep)
+
+    # Unpack into a clean folder and play from there, so only packaged files are used.
+    with tempfile.TemporaryDirectory() as tmp:
+        with tarfile.open(tar_path) as tar:
+            tar.extractall(tmp, filter="data")
+        env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+        subprocess.run([sys.executable, "-c", CHECK], cwd=tmp, env=env, check=True)
+
+    print(f"wrote {tar_path} ({os.path.getsize(tar_path) / 1e6:.1f} MB)")
+
+
+if __name__ == "__main__":
+    main()
