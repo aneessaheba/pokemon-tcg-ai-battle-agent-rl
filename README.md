@@ -8,11 +8,15 @@ The project builds up in stages, measuring each one against the last:
 |---|---|---|
 | 1 | Rule-based baseline (`heuristic`) | Done |
 | 2 | Local arena with confidence intervals | Done |
-| 3 | Neural agent: imitation of the baseline, then PPO self-play | Done (first results) |
-| 4 | Imitation of a top ladder team from public replays, then PPO | Done (first results) |
-| 5 | Comparison write-up and ladder results | In progress |
+| 3 | Neural agent: imitation of the baseline, then PPO self-play | Done |
+| 4 | Imitation of a top ladder team from public replays, then PPO | Done |
+| 5 | Comparison and ladder results | Done |
 
-## Results so far
+## Results
+
+![Score against the baseline during PPO training](docs/training_curves.png)
+
+Starting PPO from an imitation of the top ladder team (red) keeps improving for about 200 iterations. Starting from an imitation of the project's own baseline (grey, blue) stalls just above level.
 
 Local arena, best-of-3 matches, seats swapped every other match, both sides on the sample Mega Abomasnow ex deck.
 
@@ -36,12 +40,27 @@ Kaggle replays record each player's observation and the choice they made. Traini
 | imitation of top team, 500 replays | heuristic, same deck | 600 games | 0.540 | 0.500 – 0.579 |
 | imitation + PPO (100 iterations) | heuristic, same deck | 600 | 0.812 | 0.778 – 0.841 |
 | imitation + PPO (100 iterations) | heuristic, sample deck | 300 | 0.710 | 0.656 – 0.758 |
+| imitation + PPO (250 iterations) | heuristic, same deck | 600 | 0.865 | 0.835 – 0.890 |
+| imitation + PPO (250 iterations) | imitation + PPO (100 iterations) | 600 | 0.585 | 0.545 – 0.624 |
 
-The imitation model agrees with the top team on about 68% of held-out decisions, counting interchangeable options (two copies of the same card) as the same choice. That is not enough to play well on its own, but it is a much better starting point for PPO than imitating the heuristic was: the score against the heuristic rose steadily through all 100 iterations.
+The imitation model agrees with the top team on about 68% of held-out decisions, counting interchangeable options (two copies of the same card) as the same choice. That is not enough to play well on its own, but it is a much better starting point for PPO than imitating the heuristic was: the score against the heuristic rose steadily through the first 100 iterations. A further 150 iterations, with more of the games played against itself and its own older versions, added a smaller gain and then levelled off.
 
 A round-robin of eight top-team decks, all piloted by the heuristic (`scripts/deck_gauntlet.py`), showed that most of them do worse than the sample deck in its hands. The deck was not the bottleneck; the pilot was.
 
-All of these numbers are relative to this project's own heuristic, which rates near the bottom of the real ladder (about 280). They show the method improving, not ladder strength.
+All of these numbers are relative to this project's own heuristic. They show the method improving, not ladder strength; the ladder is the outside check.
+
+### On the ladder
+
+Kaggle ladder ratings on 5 December 2026 (new agents start at 600; the top of the ladder is about 1550):
+
+| Submission | Agent | Deck | Rating |
+|---|---|---|---|
+| `heuristic_v1` | rule-based baseline | sample | 277 |
+| `ppo_v1` | imitation of baseline + PPO | sample | 336 |
+| `heuristic_lucario` | rule-based baseline | Mega Lucario ex | 367 |
+| `clone_ppo_v1` | imitation of top team + PPO, 100 iterations | Mega Lucario ex | 457 |
+
+The ladder puts the agents in the same order as the local arena, so the local measurements point the right way. The absolute level is still low: every agent sits below the starting rating. Training only ever met this project's own baseline and copies of itself, and beating those 87% of the time says little about opponents that play a different, stronger game. The clear next step is a stronger and more varied set of training opponents.
 
 ### Notes on the first two stages
 
@@ -77,6 +96,7 @@ mkdir -p decks && cp data/raw/sample_submission/sample_submission/sample_submiss
 .venv/bin/python scripts/train.py bc --replays data/replays/expert --team <team name> --deck decks/expert.csv --epochs 30 --out models/clone.pt
 .venv/bin/python scripts/train.py ppo --init models/clone.pt --deck decks/expert.csv --lr 3e-4 --frac-heuristic 0.5 --out models/clone_ppo.pt
 .venv/bin/python scripts/deck_gauntlet.py decks/*.csv --games 200          # which deck does the heuristic pilot best?
+.venv/bin/python scripts/plot_training.py                                  # training curves -> docs/training_curves.png
 ```
 
 `build_submission.py` writes `submissions/<name>/submission.tar.gz`, then unpacks it into an empty folder and plays a full match from there, so a broken package fails locally instead of on the ladder.
